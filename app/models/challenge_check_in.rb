@@ -68,9 +68,14 @@ class ChallengeCheckIn < ApplicationRecord
       challenge_story.accepting_check_ins? && Time.current < doubts_close_at
   end
 
+  # Whoever doubted it, until check-ins close. Taking a doubt back only helps the author
+  def doubt_withdrawable_by?(user)
+    user.present? && challenge_story.accepting_check_ins? && challenge_check_in_doubts.exists?(user:)
+  end
+
   # 48 hours after posting, or when check-ins close, whichever is first
   def doubts_close_at
-    [created_at + DOUBT_WINDOW, (challenge_story.finish + 2.days).in_time_zone].min
+    [created_at + DOUBT_WINDOW, challenge_story.check_ins_close_at].min
   end
 
   def doubt!(user, note: nil)
@@ -82,7 +87,8 @@ class ChallengeCheckIn < ApplicationRecord
   def withdraw_doubt!(user)
     transaction do
       challenge_check_in_doubts.find_by!(user:).destroy!
-      settle_dispute!
+      # Never disputes it: one that closed as counted stays counted, even if friends left since
+      settle_dispute! if disputed?
     end
   end
 

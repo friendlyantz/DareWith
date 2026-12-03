@@ -1,10 +1,11 @@
 <%# locals: (challenge_check_in:) %>
-<%# Shown in the browser to friends while doubts are open; the server checks again %>
+<%# Shown in the browser to friends while doubts are open, and to doubters until check-ins close; the server checks again %>
 <%= tag.div class: "flex flex-col items-end",
   data: {controller: "doubt", action: "turbo:morph@window->doubt#refresh",
     doubt_author_id_value: challenge_check_in.challenge_participant.user_id,
     doubt_doubter_ids_value: challenge_check_in.challenge_check_in_doubts.map(&:user_id),
-    doubt_closes_at_value: challenge_check_in.doubts_close_at.iso8601} do %>
+    doubt_closes_at_value: challenge_check_in.doubts_close_at.iso8601,
+    doubt_withdraw_closes_at_value: challenge_check_in.challenge_story.check_ins_close_at.iso8601} do %>
   <details class="flex flex-col items-end gap-2" hidden data-doubt-target="doubt">
     <summary class="btn btn-ghost btn-sm px-2 text-base-content/70 list-none [&::-webkit-details-marker]:hidden">🤨 Doubt it</summary>
     <%= form_with model: ChallengeCheckInDoubt.new, url: challenge_check_in_challenge_check_in_doubt_path(challenge_check_in),

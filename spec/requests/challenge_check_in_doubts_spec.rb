@@ -29,11 +29,13 @@ RSpec.describe "ChallengeCheckInDoubts", type: :request do
       expect(response).to redirect_to(challenge_story_path(story, anchor: "challenge_check_in_#{check_in.id}"))
     end
 
-    it "withdraws the doubt" do
+    it "withdraws the doubt, even after doubts have closed" do
       check_in.doubt!(user)
 
-      expect { delete challenge_check_in_challenge_check_in_doubt_path(check_in) }
-        .to change(check_in.challenge_check_in_doubts, :count).by(-1)
+      travel_to(check_in.created_at + 49.hours) do
+        expect { delete challenge_check_in_challenge_check_in_doubt_path(check_in) }
+          .to change(check_in.challenge_check_in_doubts, :count).by(-1)
+      end
     end
 
     it "refuses once doubts have closed" do

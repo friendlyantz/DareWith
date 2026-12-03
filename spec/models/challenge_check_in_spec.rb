@@ -182,6 +182,31 @@ RSpec.describe ChallengeCheckIn, type: :model do
       expect(check_in).to be_counted
     end
 
+    it "lets whoever doubted it withdraw after doubts close, until check-ins close" do
+      check_in.doubt!(friends.first)
+
+      travel_to(check_in.created_at + 49.hours) do
+        expect(check_in.doubt_withdrawable_by?(friends.first)).to be true
+        expect(check_in.doubt_withdrawable_by?(friends.second)).to be false
+      end
+
+      story.update_columns(start: Time.zone.today - 3.days, finish: Time.zone.today - 2.days)
+      expect(check_in.reload.doubt_withdrawable_by?(friends.first)).to be false
+    end
+
+    it "keeps a check-in that closed as counted counted when a doubt is withdrawn after friends left" do
+      friends.push(*create_list(:challenge_participant, 3, challenge_story: story).map(&:user))
+      friends.first(3).each { check_in.doubt!(it) }
+      expect(check_in).to be_counted
+
+      travel_to(check_in.created_at + 49.hours) do
+        friends.last(3).each { story.challenge_participants.find_by(user: it).leave! }
+        check_in.withdraw_doubt!(friends.first)
+      end
+
+      expect(check_in.reload).to be_counted
+    end
+
     it "never disputes a check-in in a pair, where one doubt only questions it" do
       friend = create(:challenge_participant, challenge_story: story).user
 

@@ -135,6 +135,11 @@ class ChallengeStory < ApplicationRecord
     !completed? && Time.zone.today <= finish + 1.day
   end
 
+  # When the grace day ends
+  def check_ins_close_at
+    (finish + 2.days).in_time_zone
+  end
+
   # Once the grace day is over everywhere, the challenge completes by itself
   def completes_at
     (finish + 2.days).in_time_zone(LAST_TIME_ZONE)
